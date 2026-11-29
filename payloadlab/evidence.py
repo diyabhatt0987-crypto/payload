@@ -134,11 +134,11 @@ def prepare_demo_evidence(directory):
 
 def launch_demo_evidence(parent=None):
     """Capture fixed examples in isolated short-lived application windows."""
-    if os.name != "nt":
-        raise ValueError("Demo screenshots currently require Windows.")
-    gui_script = PROJECT_DIR / "Gui.py"
+    if os.name != "nt" and not os.environ.get("DISPLAY"):
+        raise ValueError("Demo screenshots require a Windows or X11 desktop.")
+    gui_script = PROJECT_DIR / "gui.py"
     if not gui_script.is_file():
-        raise ValueError("Keep Gui.py next to paymain.py to generate screenshots.")
+        raise ValueError("Keep gui.py next to paymain.py to generate screenshots.")
     destination = create_evidence_directory(parent)
     summary = prepare_demo_evidence(destination)
     for name in EVIDENCE_SCREENS:

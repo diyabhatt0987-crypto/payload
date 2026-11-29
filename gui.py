@@ -23,6 +23,7 @@ from ui.theme import COLORS, BUTTON_TONES
 from ui.widgets import RoundedButton, CodeEditor, StatusPanel
 from ui.model import LabModel
 from ui.evidence import EvidenceScreen
+from ui.capture import window_capture_job
 
 # Compatibility access for callers that previously used gui.resolve_fonts.
 resolve_fonts = theme.resolve_fonts
@@ -1339,10 +1340,13 @@ class PayloadLabApp:
     def capture_to(self, path, callback=None, window_id=None, include_frame=True, restore_minimized=False):
         if self.closed:
             return
-        hwnd = int(self.root.winfo_id()) if window_id is None else int(window_id)
         done = callback if callback is not None else self._export_done
-        self.run_job("Saving screenshot", lambda: lab.capture_window_png(hwnd, path, include_frame, restore_minimized),
-                     done, lock_ui=False)
+        try:
+            capture = window_capture_job(self.root, path, window_id, include_frame, restore_minimized)
+        except (ValueError, tk.TclError) as error:
+            self.status.show("Screenshot unavailable", str(error), kind="error")
+            return
+        self.run_job("Saving screenshot", capture, done, lock_ui=False)
 
     def _build_diagram_tool(self, book):
         page = ttk.Frame(book, padding=10)
@@ -1815,8 +1819,8 @@ def main(argv=None):
         print(str(result["directory"]))
         return 0
     if args.capture_screen:
-        if os.name != "nt" or not args.evidence_folder:
-            parser.error("A Windows evidence folder is required.")
+        if not args.evidence_folder:
+            parser.error("An evidence folder is required.")
         folder = Path(args.evidence_folder).expanduser().resolve()
         if not folder.is_dir():
             parser.error("The evidence folder does not exist.")

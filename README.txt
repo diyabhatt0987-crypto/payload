@@ -10,6 +10,14 @@ Run from this project folder
   python paymain.py          Terminal application
   python advanced_tools.py   Batch and benchmark terminal tools
 
+Open the desktop in a browser
+  https://mybinder.org/v2/gh/diyabhatt0987-crypto/payload/main?urlpath=desktop
+  Wait for Binder to start a session. Enter a name on the PayloadLab welcome
+  screen and select Continue. Each visitor has a separate temporary desktop.
+  To transfer files, duplicate the running desktop tab and replace its final
+  /desktop/ path with /lab. Use the JupyterLab file browser to upload inputs
+  or download saved reports before the session ends.
+
 The desktop opens with a name-and-Continue welcome screen. The name is used
 for the current session's greeting. This is not account authentication.
 

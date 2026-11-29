@@ -7,6 +7,7 @@ import threading
 from pathlib import Path
 
 from payloadlab import api as lab
+from .capture import window_capture_job
 
 
 class EvidenceScreen:
@@ -36,9 +37,7 @@ class EvidenceScreen:
             self.root.focus_force()
             self.root.update_idletasks()
             self.root.update()
-            # The capture worker never reads Tk; its HWND is copied here.
-            hwnd = int(self.root.winfo_id())
-            self.root.after(250, lambda: self.capture(hwnd))
+            self.root.after(250, self.capture)
         except Exception as error:
             self.abort(error)
 
@@ -126,10 +125,15 @@ class EvidenceScreen:
             a.model.self_test = report
             a._self_test_done(report)
 
-    def capture(self, hwnd):
+    def capture(self):
+        try:
+            save = window_capture_job(self.root, self.folder / f"{self.name}.png", restore_minimized=True)
+        except Exception as error:
+            self.abort(error)
+            return
         def worker():
             try:
-                path = lab.capture_window_png(hwnd, self.folder / f"{self.name}.png", restore_minimized=True)
+                path = save()
                 print(str(path), flush=True)
                 # Only this disposable evidence process exits here. Ending it
                 # after the GDI writer closes avoids inactive-window Tk timers.
