@@ -1,0 +1,3 @@
+# Optional engine for the Static analysis > YARA tab.
+# Install in this project: python -m pip install --only-binary=:all: --target .vendor -r requirements.txt
+yara-python==4.5.4

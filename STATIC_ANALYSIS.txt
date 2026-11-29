@@ -1,0 +1,48 @@
+PayloadLab: PE/ELF strings and YARA static scans
+
+Open the GUI with: python Gui.py
+Go to Project tools > Static analysis.
+The terminal version has Project tools (main option 6), then:
+  5. PE/ELF string extraction
+  6. YARA static rule testing
+
+PE/ELF strings
+Choose a PE or ELF file, set a minimum length from 3 to 64, and extract.
+Supported formats: PE32/PE32+, ELF32/ELF64, little/big-endian ELF.
+Choose ASCII, UTF-16 LE, UTF-16 BE, or all supported encodings.
+Offsets refer to original file bytes; section or segment labels help locate data.
+Extraction is heuristic. Binary data can resemble printable Unicode text.
+Results stop at 5,000 strings; previews stop at 1,000 characters per string.
+The report explicitly records these limits. Input size limit: 20 MB.
+ELF section/program tables have a 4,096-entry analysis limit each.
+Save the results as JSON, spreadsheet-safe CSV, or readable TXT.
+Harmless parser samples are in submission/static_analysis/samples:
+pe32.sample and elf64.sample. Select All files in the file picker to open them.
+These fixtures contain format headers and text; they are never run.
+
+YARA rules
+1. Choose a target file, use an Encode-input snapshot, or use the sample target.
+2. Load the sample rule, open a UTF-8 .yar/.yara file, or type a YARA rule.
+3. Select Scan rules. Select a matching rule to see byte offsets and previews.
+4. Save scan JSON to keep the rules, target hash and observed matches.
+Rules run against file bytes. Input files are never executed or uploaded.
+MATCH/NO MATCH describes the selected rules; it is not a safety verdict.
+The rule limit is 200 KB; file limit 20 MB; scan timeout 5 seconds plus a
+bounded helper-process allowance for compilation/startup. Disk includes are disabled.
+At most 200 matching rules and 1,000 stored string instances are reported.
+Long matched strings have 128-byte previews, with original byte lengths retained.
+Syntax errors, timeouts and engine failures are reported as errors.
+
+Optional engine setup
+The current Windows/Python 3.13 copy includes yara-python 4.5.4 in .vendor.
+For another Python version or computer, open a terminal in this project and run:
+python -m pip install --only-binary=:all: --target .vendor -r requirements.txt
+Other PayloadLab features work without this optional engine.
+The application does not install packages when scanning.
+
+Run regression checks:
+python -m unittest discover -s tests -v
+
+Official library/API references:
+https://pypi.org/project/yara-python/4.5.4/
+https://yara.readthedocs.io/en/latest/yarapython.html

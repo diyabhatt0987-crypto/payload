@@ -1,0 +1,76 @@
+PayloadLab — mentor practice and report preparation
+
+Use the prompts below to build your own explanations. The reference opening
+is a starting point; the answer spaces are deliberately left for your words.
+
+Reference opening
+Good morning. My project is titled Custom Payload Encoder and Obfuscation
+Framework. It demonstrates reversible text transformations and compares how
+simple keyword detection responds to those transformations. The original
+text can be restored and the experiment results can be saved for analysis.
+
+1. Purpose (two sentences in your own words)
+What does the project help someone learn?
+Your explanation:
+
+
+2. Encoding and encryption
+Why is Base64 encoding? Does decoding it require a secret key?
+Your explanation:
+
+
+3. Trace one example
+Choose your own harmless text. Write its UTF-8 bytes, its Base64 output and
+its restored text. Explain where Python uses str and where it uses bytes.
+Your observation:
+
+
+4. XOR
+Explain the expression byte ^ key_bytes[index % len(key_bytes)]. Why does
+applying the same key twice restore the original bytes?
+Your explanation:
+
+
+5. Multiple layers
+Try ROT13 followed by Base64. List the restoration steps in order. Explain
+what information random character insertion needs in its saved bundle.
+Your observation:
+
+
+6. Detection results
+Run a fixed marker example and compare original/output/restored keyword
+matches. Explain precisely what this experiment establishes and its limits.
+Your observation:
+
+
+7. Storage and verification
+Why is the XOR key not stored? What does the source SHA-256 verify? What
+happens with a wrong XOR key or a changed saved output?
+Your explanation:
+
+
+8. Interface
+Trace the Encode button through the model and backend. Why are background
+jobs used, and which thread updates Tkinter widgets? Explain the role of the
+queue and root.after without memorising the method names.
+Your explanation:
+
+
+9. Optional features
+Choose one optional module you understand well. Explain its inputs, outputs,
+one error condition, and one limitation. Keep claims consistent with the code.
+Your chosen module and explanation:
+
+
+10. Independent change
+Make one small, useful change you can explain. Record what you changed,
+why, which check you ran, and what you observed. Keep genuine notes.
+Your change and verification:
+
+
+Report preparation
+Use your completed answers for the introduction, objectives, architecture,
+implementation explanation, experiment results and limitations sections.
+Identify scripted demo evidence as scripted. Add at least one live experiment
+you personally ran and interpreted. Describe AI assistance and your own work
+accurately; follow the submission rules applicable to your course.

@@ -1,0 +1,31 @@
+PayloadLab: separate files for new features
+
+Run the desktop application as usual: python Gui.py
+Open Project tools > Batch & charts.
+In the terminal: Main menu 6 > Project tools 7 > Batch and performance tools.
+You can also run only the new terminal tools: python advanced_tools.py
+
+File roles
+advanced_tools.py     Public imports for the new features.
+advanced/batch_tools.py        Batch UTF-8 file processing and saved summaries.
+advanced/performance_tools.py  Timing, byte-size comparison and chart exports.
+advanced/ui.py                 Desktop controls and charts.
+advanced/cli.py                Terminal menus.
+
+paymain.py launches the terminal menus in payloadlab/cli.py.
+Codecs and analysis features live in the payloadlab package.
+Gui.py uses ui/model.py, ui/widgets.py and the shared ui/theme.py.
+The advanced modules call payloadlab.api rather than importing an entry point.
+
+Batch processing reads explicitly selected UTF-8 text files. It writes each
+successful output and its restorable bundle in a fresh batch folder. Source
+files are preserved. Failed files are recorded individually, so another valid
+file can still finish. XOR keys are not saved in reports or bundles.
+
+The performance comparison measures in-memory encoding and decoding, excluding
+file I/O. Warm-up runs are excluded; reported timings are medians. Byte sizes
+use UTF-8, so Unicode input is counted correctly. Times depend on the input and
+computer. Cancelled or time-limited comparisons are marked partial.
+
+Export charts as SVG and dashboards as HTML. No new third-party packages are
+required for batch processing or performance charts.
