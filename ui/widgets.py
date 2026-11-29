@@ -7,6 +7,58 @@ from . import theme
 from .theme import COLORS, BUTTON_TONES
 
 
+class ScrollableTab(ttk.Frame):
+    """Keep tab controls at their requested height on short desktops."""
+
+    def __init__(self, master):
+        super().__init__(master)
+        self.rowconfigure(0, weight=1)
+        self.columnconfigure(0, weight=1)
+        self.canvas = tk.Canvas(self, width=1, height=1, highlightthickness=0,
+                                background=COLORS["bg"])
+        self.canvas.grid(row=0, column=0, sticky="nsew")
+        self.scrollbar = ttk.Scrollbar(self, orient="vertical", command=self.canvas.yview)
+        self.scrollbar.grid(row=0, column=1, sticky="ns")
+        self.canvas.configure(yscrollcommand=self._show_scrollbar)
+
+        self.container = ttk.Frame(self.canvas)
+        self.container.columnconfigure(0, weight=1)
+        self.window = self.canvas.create_window(0, 0, window=self.container, anchor="nw")
+        self.body = ttk.Frame(self.container, padding=(14, 10, 14, 8))
+        self.body.grid(row=0, column=0, sticky="nsew")
+        self.canvas.bind("<Configure>", self._resize)
+        self.container.bind("<Configure>", self._update_region)
+
+    def _resize(self, event):
+        self.canvas.itemconfigure(self.window, width=event.width)
+        self.container.rowconfigure(0, minsize=event.height)
+
+    def _update_region(self, event):
+        self.canvas.configure(scrollregion=(0, 0, event.width, event.height))
+
+    def _show_scrollbar(self, first, last):
+        self.scrollbar.set(first, last)
+        if float(first) <= 0 and float(last) >= 1:
+            self.scrollbar.grid_remove()
+        else:
+            self.scrollbar.grid()
+
+    def scroll_wheel(self, event):
+        widget = event.widget
+        while isinstance(widget, tk.Misc) and widget is not self:
+            # Text areas and lists keep their own wheel when their content overflows.
+            if isinstance(widget, (tk.Text, tk.Listbox, ttk.Treeview, tk.Canvas)) and widget is not self.canvas:
+                if widget.yview() != (0.0, 1.0) and widget.cget("yscrollcommand"):
+                    return
+            if isinstance(widget, (ttk.Combobox, tk.Spinbox)):
+                return
+            widget = widget.master
+        if widget is self and self.scrollbar.winfo_ismapped():
+            upward = event.num == 4 or (event.num != 5 and event.delta > 0)
+            self.canvas.yview_scroll(-1 if upward else 1, "units")
+            return "break"
+
+
 class RoundedButton(tk.Canvas):
     """A keyboard-accessible rounded button with a readable semantic color."""
 

@@ -20,7 +20,7 @@ from payloadlab import api as lab
 
 from ui import theme
 from ui.theme import COLORS, BUTTON_TONES
-from ui.widgets import RoundedButton, CodeEditor, StatusPanel
+from ui.widgets import RoundedButton, CodeEditor, ScrollableTab, StatusPanel
 from ui.model import LabModel
 from ui.evidence import EvidenceScreen
 from ui.capture import window_capture_job
@@ -239,8 +239,10 @@ class PayloadLabApp:
         scroll.grid(row=0, column=1, sticky="ns")
         return frame, tree
 
-    def _page(self, title, subtitle):
-        frame = ttk.Frame(self.tabs, padding=(14, 10, 14, 8))
+    def _page(self, tab_title, title, subtitle):
+        tab = ScrollableTab(self.tabs)
+        self.tabs.add(tab, text=f"  {tab_title}  ")
+        frame = tab.body
         frame.columnconfigure(0, weight=1)
         heading = ttk.Frame(frame)
         heading.grid(row=0, column=0, sticky="ew", pady=(0, 8))
@@ -250,7 +252,12 @@ class PayloadLabApp:
         ttk.Label(heading, text=title, foreground=color,
                   font=(theme.HEADING_FAMILY, 13)).pack(side="left")
         ttk.Label(heading, text=subtitle, style="Muted.TLabel").pack(side="left", padx=16)
-        return frame
+        return tab, frame
+
+    def _scroll_active_tab(self, event):
+        selected = self.tabs.select()
+        if selected:
+            return self.tabs.nametowidget(selected).scroll_wheel(event)
 
     def _build(self):
         self.root.columnconfigure(0, weight=1)
@@ -288,6 +295,8 @@ class PayloadLabApp:
         self.progress = ttk.Progressbar(self.root, mode="indeterminate")
         self.progress.grid(row=2, column=0, sticky="ew", padx=16, pady=(4, 0))
         self.tabs.bind("<<NotebookTabChanged>>", self._tab_changed)
+        for sequence in ("<MouseWheel>", "<Button-4>", "<Button-5>"):
+            self.root.bind(sequence, self._scroll_active_tab, add="+")
         self._encoding_key_state()
         self._obf_key_state()
         self.status.show("Ready", "Write some text above to get started.")
@@ -303,9 +312,8 @@ class PayloadLabApp:
                          width=94, tone="blue").pack(side="left", padx=3)
 
     def _build_encoding(self):
-        page = self._page("Encode & decode", "Write your text, then choose Encode or Decode.")
-        self.encoding_page = page
-        self.tabs.add(page, text="  Encode / Decode  ")
+        self.encoding_page, page = self._page("Encode / Decode", "Encode & decode",
+                                             "Write your text, then choose Encode or Decode.")
         controls = ttk.Frame(page)
         controls.grid(row=1, column=0, sticky="ew", pady=(0, 8))
         ttk.Label(controls, text="Method").pack(side="left", padx=(0, 8))
@@ -360,9 +368,7 @@ class PayloadLabApp:
         area.add(bottom, weight=1)
 
     def _build_obfuscation(self):
-        page = self._page("Obfuscation", "Choose how you want to change the text.")
-        self.obfuscation_page = page
-        self.tabs.add(page, text="  Obfuscation  ")
+        self.obfuscation_page, page = self._page("Obfuscation", "Obfuscation", "Choose how you want to change the text.")
         controls = ttk.Frame(page)
         controls.grid(row=1, column=0, sticky="ew", pady=(0, 7))
         ttk.Label(controls, text="Method").pack(side="left", padx=(0, 7))
@@ -442,9 +448,7 @@ class PayloadLabApp:
         return spin
 
     def _build_testing(self):
-        page = self._page("Compare", "Try the example or compare your own text.")
-        self.testing_page = page
-        self.tabs.add(page, text="  Compare  ")
+        self.testing_page, page = self._page("Compare", "Compare", "Try the example or compare your own text.")
         controls = ttk.Frame(page)
         controls.grid(row=1, column=0, sticky="ew", pady=(0, 7))
         self._button(controls, "Compare my text", self.compare, 155, True, tone="teal").pack(side="left", padx=(0, 7))
@@ -500,9 +504,7 @@ class PayloadLabApp:
                   style="Muted.TLabel", font=(theme.FONT_FAMILY, 10)).grid(row=4, column=0, sticky="w", pady=(5, 0))
 
     def _build_reports(self):
-        page = self._page("Saved work", "View results, save reports, or open earlier work.")
-        self.reports_page = page
-        self.tabs.add(page, text="  Saved work  ")
+        self.reports_page, page = self._page("Saved work", "Saved work", "View results, save reports, or open earlier work.")
         actions = ttk.Frame(page)
         actions.grid(row=1, column=0, sticky="ew", pady=(0, 7))
         ttk.Label(actions, text="Save as").pack(side="left", padx=(0, 7))
@@ -1097,9 +1099,7 @@ class PayloadLabApp:
 
 
     def _build_project_tools(self):
-        page = self._page("Project tools", "File tools, static analysis and project evidence.")
-        self.tools_page = page
-        self.tabs.add(page, text="  Project tools  ")
+        self.tools_page, page = self._page("Project tools", "Project tools", "File tools, static analysis and project evidence.")
         page.rowconfigure(1, weight=1)
         book = ttk.Notebook(page)
         book.grid(row=1, column=0, sticky="nsew")
