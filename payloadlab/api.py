@@ -70,26 +70,10 @@ from .reporting import (
     write_csv_report,
 )
 
-from .diagrams import (
-    diagram_spec,
-    _diagram_wrap,
-    _diagram_edge,
-    render_diagram_svg,
-    write_diagram_svg,
-    write_diagram_html,
-)
-
 from .screenshots import (
     MAX_SCREENSHOT_PIXELS,
     _png_from_rgb,
     capture_window_png,
-)
-
-from .evidence import (
-    EVIDENCE_SCREENS,
-    create_evidence_directory,
-    prepare_demo_evidence,
-    launch_demo_evidence,
 )
 
 from .selfchecks import (

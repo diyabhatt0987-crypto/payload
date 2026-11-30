@@ -71,6 +71,6 @@ Your change and verification:
 Report preparation
 Use your completed answers for the introduction, objectives, architecture,
 implementation explanation, experiment results and limitations sections.
-Identify scripted demo evidence as scripted. Add at least one live experiment
+Include at least one live experiment
 you personally ran and interpreted. Describe AI assistance and your own work
 accurately; follow the submission rules applicable to your course.

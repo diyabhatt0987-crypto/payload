@@ -460,7 +460,7 @@ def save_data(data, prefix, file_format="json", writer=None):
     writers = {
         "json": lab.write_json, "html": lab.write_html_report,
         "txt": lab.write_text_output, "csv": lab.write_csv_report,
-        "bin": lab.write_binary_output, "svg": lab.write_diagram_svg,
+        "bin": lab.write_binary_output, "svg": None,
     }
     if not isinstance(file_format, str) or file_format not in writers:
         raise ValueError("Choose JSON, HTML, TXT, CSV, BIN, or SVG output.")
@@ -770,20 +770,6 @@ def behavior_demos_menu(state):
             print(f"Could not complete the fixed demo: {error}")
 
 
-def project_diagrams_menu():
-    while True:
-        kind = menu("Project diagrams", [("workflow", "Workflow"), ("architecture", "Architecture")])
-        if kind is None:
-            return
-        while True:
-            print("\n" + lab.diagram_spec(kind)["title"])
-            choice = menu("Save diagram", [("svg", "SVG diagram"), ("html", "Printable HTML diagram")])
-            if choice is None:
-                break
-            writer = lab.write_diagram_svg if choice == "svg" else lab.write_diagram_html
-            save_data(kind, f"{kind}_diagram", file_format=choice, writer=writer)
-
-
 def show_executable_strings_cli(report):
     """Show a bounded preview; file content is treated only as static data."""
     print("\n--- PE / ELF string extraction ---")
@@ -976,8 +962,6 @@ def project_tools_menu(state):
         choice = menu("Project tools", [
             ("binary", "Binary files: encode, restore and save"),
             ("behavior", "Fixed harmless behavior demonstrations"),
-            ("evidence", "Generate demo screenshots and evidence (opens demo GUI)"),
-            ("diagrams", "Workflow and architecture diagrams"),
             ("strings", "PE / ELF string extraction"),
             ("yara", "YARA static rules"),
             ("extras", "Batch and performance tools"),
@@ -989,8 +973,6 @@ def project_tools_menu(state):
                 binary_files_menu(state)
             elif choice == "behavior":
                 behavior_demos_menu(state)
-            elif choice == "diagrams":
-                project_diagrams_menu()
             elif choice == "strings":
                 executable_strings_menu(state)
             elif choice == "yara":
@@ -998,14 +980,6 @@ def project_tools_menu(state):
             elif choice == "extras":
                 from advanced.cli import advanced_tools_menu
                 advanced_tools_menu(lab, state)
-            else:
-                print("Opening the project's fixed demo window and collecting its screenshots...")
-                evidence = lab.launch_demo_evidence()
-                state["evidence_directory"] = evidence["directory"]
-                state["evidence_manifest_path"] = evidence["manifest_path"]
-                print("Demo screenshots completed.")
-                print("Evidence folder:", evidence["directory"])
-                print("Manifest:", evidence["manifest_path"])
         except (ValueError, OSError, RecursionError) as error:
             print(f"Could not complete this project tool: {error}")
 

@@ -3,8 +3,8 @@ PayloadLab: PE/ELF strings and YARA static scans
 Open the GUI with: python Gui.py
 Go to Project tools > Static analysis.
 The terminal version has Project tools (main option 6), then:
-  5. PE/ELF string extraction
-  6. YARA static rule testing
+  3. PE/ELF string extraction
+  4. YARA static rule testing
 
 PE/ELF strings
 Choose a PE or ELF file, set a minimum length from 3 to 64, and extract.
