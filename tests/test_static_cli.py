@@ -80,17 +80,18 @@ class StaticToolCliTests(unittest.TestCase):
         self.assertIs(state["strings_report"], previous)
         self.assertIn("Could not complete string extraction", output)
 
-    def test_project_tools_keep_existing_numbers(self):
-        names = ["binary_files_menu", "behavior_demos_menu", "project_diagrams_menu",
+    def test_project_tools_menu_matches_available_features(self):
+        names = ["binary_files_menu", "behavior_demos_menu",
                  "executable_strings_menu", "yara_static_rules_menu"]
         patches = {name: unittest.mock.DEFAULT for name in names}
         with patch.multiple(cli, **patches) as handlers:
-            output = self.drive(cli.project_tools_menu, ["1", "2", "4", "5", "6", "0"], {})
+            output = self.drive(cli.project_tools_menu, ["1", "2", "3", "4", "0"], {})
         for handler in handlers.values():
             handler.assert_called_once()
-        self.assertIn("3. Generate demo screenshots", output)
-        self.assertIn("5. PE / ELF string extraction", output)
-        self.assertIn("6. YARA static rules", output)
+        self.assertNotIn("Generate demo screenshots", output)
+        self.assertNotIn("Workflow and architecture diagrams", output)
+        self.assertIn("3. PE / ELF string extraction", output)
+        self.assertIn("4. YARA static rules", output)
 
     def test_missing_yara_does_not_prompt_or_install(self):
         unavailable = {"available": False, "version": None, "detail": "Project-local YARA is missing."}

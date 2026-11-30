@@ -25,11 +25,6 @@ from .config import (
     METHODS,
     SAMPLE_TEXT,
 )
-from .diagrams import (
-    render_diagram_svg,
-    write_diagram_html,
-    write_diagram_svg,
-)
 from .experiments import (
     build_report,
     comparison_pipelines,
@@ -321,48 +316,6 @@ def run_self_tests():
             and rejected(lambda: _run_approved_behavior_demo("greeting", 'print("Unapproved self-test example")\n'))
         ),
     )
-
-    def diagram_xml_check(kind, expected_ids):
-        import xml.etree.ElementTree as ET
-        root = ET.fromstring(render_diagram_svg(kind))
-        ids = {element.get("id") for element in root.iter()}
-        view_box = root.get("viewBox", "").split()
-        return (
-            root.tag == "{http://www.w3.org/2000/svg}svg"
-            and len(view_box) == 4 and float(view_box[2]) > 0 and float(view_box[3]) > 0
-            and expected_ids.issubset(ids)
-            and not root.findall(".//{http://www.w3.org/2000/svg}script")
-        )
-
-    def diagram_file_export():
-        with tempfile.TemporaryDirectory(prefix="paymain-selftest-") as folder:
-            svg_path = Path(folder) / "workflow.svg"
-            html_path = Path(folder) / "architecture.html"
-            write_diagram_svg("workflow", svg_path)
-            write_diagram_html("architecture", html_path)
-            before = svg_path.read_bytes()
-            document = html_path.read_text(encoding="utf-8")
-            return (
-                svg_path.read_text(encoding="utf-8") == render_diagram_svg("workflow")
-                and "<svg " in document and "<script" not in document.lower()
-                and rejected(lambda: write_diagram_svg("workflow", svg_path), FileExistsError)
-                and svg_path.read_bytes() == before
-                and rejected(lambda: render_diagram_svg("unknown"))
-            )
-
-    run(
-        "Workflow SVG is valid XML with all six stages",
-        lambda: diagram_xml_check(
-            "workflow", {"node-input", "node-transform", "node-detect", "node-verify", "node-report", "node-save"}
-        ),
-    )
-    run(
-        "Architecture SVG is valid XML with its modules",
-        lambda: diagram_xml_check(
-            "architecture", {"node-frontends", "node-core", "node-detector", "node-verifier", "node-reports", "node-binary", "node-demo"}
-        ),
-    )
-    run("Diagram exports are static, whitelisted and do not overwrite", diagram_file_export)
 
     def png_structure():
         import struct

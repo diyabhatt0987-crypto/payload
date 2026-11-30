@@ -2,7 +2,7 @@ PayloadLab: separate files for new features
 
 Run the desktop application as usual: python Gui.py
 Open Project tools > Batch & charts.
-In the terminal: Main menu 6 > Project tools 7 > Batch and performance tools.
+In the terminal: Main menu 6 > Project tools 5 > Batch and performance tools.
 You can also run only the new terminal tools: python advanced_tools.py
 
 File roles

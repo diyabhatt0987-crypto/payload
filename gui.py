@@ -20,9 +20,9 @@ from payloadlab import api as lab
 
 from ui import theme
 from ui.theme import COLORS, BUTTON_TONES
-from ui.widgets import RoundedButton, CodeEditor, StatusPanel
+from ui.widgets import RoundedButton, CodeEditor, ScrollableTab, StatusPanel
 from ui.model import LabModel
-from ui.evidence import EvidenceScreen
+from ui.capture import window_capture_job
 
 # Compatibility access for callers that previously used gui.resolve_fonts.
 resolve_fonts = theme.resolve_fonts
@@ -126,7 +126,7 @@ class PayloadLabApp:
         self.run_job("Loading saved experiment", self.model.load_latest, self._startup_loaded)
 
     def _configure_window(self):
-        self.root.title("PayloadLab — Natural light")
+        self.root.title("PayloadLab ")
         self.root.configure(bg=COLORS["bg"])
         width = min(1440, self.root.winfo_screenwidth() - 64)
         height = min(900, self.root.winfo_screenheight() - 110)
@@ -238,8 +238,10 @@ class PayloadLabApp:
         scroll.grid(row=0, column=1, sticky="ns")
         return frame, tree
 
-    def _page(self, title, subtitle):
-        frame = ttk.Frame(self.tabs, padding=(14, 10, 14, 8))
+    def _page(self, tab_title, title, subtitle):
+        tab = ScrollableTab(self.tabs)
+        self.tabs.add(tab, text=f"  {tab_title}  ")
+        frame = tab.body
         frame.columnconfigure(0, weight=1)
         heading = ttk.Frame(frame)
         heading.grid(row=0, column=0, sticky="ew", pady=(0, 8))
@@ -249,7 +251,12 @@ class PayloadLabApp:
         ttk.Label(heading, text=title, foreground=color,
                   font=(theme.HEADING_FAMILY, 13)).pack(side="left")
         ttk.Label(heading, text=subtitle, style="Muted.TLabel").pack(side="left", padx=16)
-        return frame
+        return tab, frame
+
+    def _scroll_active_tab(self, event):
+        selected = self.tabs.select()
+        if selected:
+            return self.tabs.nametowidget(selected).scroll_wheel(event)
 
     def _build(self):
         self.root.columnconfigure(0, weight=1)
@@ -287,6 +294,8 @@ class PayloadLabApp:
         self.progress = ttk.Progressbar(self.root, mode="indeterminate")
         self.progress.grid(row=2, column=0, sticky="ew", padx=16, pady=(4, 0))
         self.tabs.bind("<<NotebookTabChanged>>", self._tab_changed)
+        for sequence in ("<MouseWheel>", "<Button-4>", "<Button-5>"):
+            self.root.bind(sequence, self._scroll_active_tab, add="+")
         self._encoding_key_state()
         self._obf_key_state()
         self.status.show("Ready", "Write some text above to get started.")
@@ -302,9 +311,8 @@ class PayloadLabApp:
                          width=94, tone="blue").pack(side="left", padx=3)
 
     def _build_encoding(self):
-        page = self._page("Encode & decode", "Write your text, then choose Encode or Decode.")
-        self.encoding_page = page
-        self.tabs.add(page, text="  Encode / Decode  ")
+        self.encoding_page, page = self._page("Encode / Decode", "Encode & decode",
+                                             "Write your text, then choose Encode or Decode.")
         controls = ttk.Frame(page)
         controls.grid(row=1, column=0, sticky="ew", pady=(0, 8))
         ttk.Label(controls, text="Method").pack(side="left", padx=(0, 8))
@@ -359,9 +367,7 @@ class PayloadLabApp:
         area.add(bottom, weight=1)
 
     def _build_obfuscation(self):
-        page = self._page("Obfuscation", "Choose how you want to change the text.")
-        self.obfuscation_page = page
-        self.tabs.add(page, text="  Obfuscation  ")
+        self.obfuscation_page, page = self._page("Obfuscation", "Obfuscation", "Choose how you want to change the text.")
         controls = ttk.Frame(page)
         controls.grid(row=1, column=0, sticky="ew", pady=(0, 7))
         ttk.Label(controls, text="Method").pack(side="left", padx=(0, 7))
@@ -441,9 +447,7 @@ class PayloadLabApp:
         return spin
 
     def _build_testing(self):
-        page = self._page("Compare", "Try the example or compare your own text.")
-        self.testing_page = page
-        self.tabs.add(page, text="  Compare  ")
+        self.testing_page, page = self._page("Compare", "Compare", "Try the example or compare your own text.")
         controls = ttk.Frame(page)
         controls.grid(row=1, column=0, sticky="ew", pady=(0, 7))
         self._button(controls, "Compare my text", self.compare, 155, True, tone="teal").pack(side="left", padx=(0, 7))
@@ -499,9 +503,7 @@ class PayloadLabApp:
                   style="Muted.TLabel", font=(theme.FONT_FAMILY, 10)).grid(row=4, column=0, sticky="w", pady=(5, 0))
 
     def _build_reports(self):
-        page = self._page("Saved work", "View results, save reports, or open earlier work.")
-        self.reports_page = page
-        self.tabs.add(page, text="  Saved work  ")
+        self.reports_page, page = self._page("Saved work", "Saved work", "View results, save reports, or open earlier work.")
         actions = ttk.Frame(page)
         actions.grid(row=1, column=0, sticky="ew", pady=(0, 7))
         ttk.Label(actions, text="Save as").pack(side="left", padx=(0, 7))
@@ -1044,7 +1046,7 @@ class PayloadLabApp:
                 background=[("selected", selected_background), ("active", COLORS["hover"])],
                 foreground=[("selected", selected_foreground), ("active", COLORS["text"])],
             )
-        if hasattr(self, "reports_page") and self.tabs.select() == str(self.reports_page) and not self.busy and not getattr(self, "demo_mode", False):
+        if hasattr(self, "reports_page") and self.tabs.select() == str(self.reports_page) and not self.busy:
             self.refresh_catalog()
 
     def _keyboard_action(self, event=None):
@@ -1096,17 +1098,13 @@ class PayloadLabApp:
 
 
     def _build_project_tools(self):
-        page = self._page("Project tools", "File tools, static analysis and project evidence.")
-        self.tools_page = page
-        self.tabs.add(page, text="  Project tools  ")
+        self.tools_page, page = self._page("Project tools", "Project tools", "Binary files, behavior demos, static analysis and batch tools.")
         page.rowconfigure(1, weight=1)
         book = ttk.Notebook(page)
         book.grid(row=1, column=0, sticky="nsew")
         self.tools_book = book
         self._build_binary_tool(book)
         self._build_behavior_tool(book)
-        self._build_evidence_tool(book)
-        self._build_diagram_tool(book)
         self._build_static_analysis_tool(book)
         from advanced.ui import create_advanced_tools
         self.advanced_tools = create_advanced_tools(self, book)
@@ -1119,7 +1117,7 @@ class PayloadLabApp:
         self.binary_page = page
         self.binary_method = tk.StringVar(value="Base64")
         self.binary_key = tk.StringVar()
-        self.binary_file_label = tk.StringVar(value="Choose a file. Up to 1 MB; files are never executed.")
+        self.binary_file_label = tk.StringVar(value="Choose a file. Up to 100 MB; files are never executed.")
         controls = ttk.Frame(page)
         controls.grid(row=0, column=0, sticky="ew", pady=(0, 6))
         self._button(controls, "Choose binary file", self.open_binary_file, 175, tone="blue").pack(side="left", padx=(0, 8))
@@ -1294,40 +1292,6 @@ class PayloadLabApp:
         writer = lab.write_behavior_html if file_format == "html" else lab.write_json
         self._save_tool_data(f"Save behavior {file_format.upper()}", "." + file_format, lambda path: writer(report, path))
 
-    def _build_evidence_tool(self, book):
-        page = ttk.Frame(book, padding=12)
-        page.columnconfigure(0, weight=1)
-        page.rowconfigure(3, weight=1)
-        book.add(page, text="Demo evidence")
-        self.evidence_page = page
-        ttk.Label(page, text="Save a screenshot of any tab using Save screenshot in the app header.",
-                  font=theme.BUTTON_FONT).grid(row=0, column=0, sticky="w", pady=(0, 7))
-        ttk.Label(page, text="Generate demo pack opens a separate demo window, captures fixed examples and saves reports. Your current work stays here.",
-                  style="Muted.TLabel", wraplength=1100).grid(row=1, column=0, sticky="w", pady=(0, 10))
-        bar = ttk.Frame(page)
-        bar.grid(row=2, column=0, sticky="ew", pady=(0, 10))
-        self._button(bar, "Generate demo pack", self.generate_evidence, 195, True, tone="blue").pack(side="left", padx=(0, 8))
-        self._button(bar, "Open evidence folder", self.open_evidence_folder, 185, tone="teal").pack(side="left")
-        self.evidence_output = self._editor(page, "Evidence files", readonly=True, height=8)
-        self.evidence_output.grid(row=3, column=0, sticky="nsew")
-        self.evidence_directory = None
-
-    def generate_evidence(self):
-        parent = filedialog.askdirectory(parent=self.root, title="Choose parent folder for demo evidence",
-                                         initialdir=self._initial_directory())
-        if not parent:
-            return
-        def done(result):
-            self.evidence_directory = Path(result["directory"])
-            self.evidence_output.set_value(json.dumps(result["manifest"], ensure_ascii=False, indent=2))
-            self.status.show("Demo evidence ready", str(self.evidence_directory), kind="success")
-        self.run_job("Generating screenshots and reports", lambda: lab.launch_demo_evidence(parent), done)
-
-    def open_evidence_folder(self):
-        if self.evidence_directory is None:
-            raise ValueError("Generate a demo pack first.")
-        self._open_local_path(self.evidence_directory)
-
     def save_screenshot(self):
         path = filedialog.asksaveasfilename(parent=self.root, title="Save application screenshot",
             initialdir=self._initial_directory(), defaultextension=".png",
@@ -1339,102 +1303,13 @@ class PayloadLabApp:
     def capture_to(self, path, callback=None, window_id=None, include_frame=True, restore_minimized=False):
         if self.closed:
             return
-        hwnd = int(self.root.winfo_id()) if window_id is None else int(window_id)
         done = callback if callback is not None else self._export_done
-        self.run_job("Saving screenshot", lambda: lab.capture_window_png(hwnd, path, include_frame, restore_minimized),
-                     done, lock_ui=False)
-
-    def _build_diagram_tool(self, book):
-        page = ttk.Frame(book, padding=10)
-        page.columnconfigure(0, weight=1)
-        page.rowconfigure(1, weight=1)
-        book.add(page, text="Diagrams")
-        self.diagram_page = page
-        self.diagram_kind = tk.StringVar(value="Workflow")
-        controls = ttk.Frame(page)
-        controls.grid(row=0, column=0, sticky="ew", pady=(0, 7))
-        choice = self._combo(controls, self.diagram_kind, ["Workflow", "Architecture"], 18)
-        choice.pack(side="left")
-        choice.bind("<<ComboboxSelected>>", lambda event: self.draw_project_diagram())
-        self._button(controls, "Save SVG", lambda: self.save_project_diagram("svg"), 120).pack(side="left", padx=6)
-        self._button(controls, "Save HTML", lambda: self.save_project_diagram("html"), 125).pack(side="left", padx=3)
-        self._button(controls, "Save PNG view", lambda: self.save_project_diagram("png"), 145, tone="teal").pack(side="left", padx=3)
-        frame = ttk.Frame(page)
-        frame.grid(row=1, column=0, sticky="nsew")
-        frame.columnconfigure(0, weight=1)
-        frame.rowconfigure(0, weight=1)
-        self.diagram_canvas = tk.Canvas(frame, background=COLORS["bg"], highlightthickness=0)
-        self.diagram_canvas.grid(row=0, column=0, sticky="nsew")
-        vertical = ttk.Scrollbar(frame, orient="vertical", command=self.diagram_canvas.yview)
-        horizontal = ttk.Scrollbar(frame, orient="horizontal", command=self.diagram_canvas.xview)
-        vertical.grid(row=0, column=1, sticky="ns")
-        horizontal.grid(row=1, column=0, sticky="ew")
-        self.diagram_canvas.configure(yscrollcommand=vertical.set, xscrollcommand=horizontal.set)
-        self.diagram_canvas.bind("<Configure>", lambda event: self.draw_project_diagram())
-
-    def draw_project_diagram(self):
-        kind = "architecture" if self.diagram_kind.get() == "Architecture" else "workflow"
-        spec = lab.diagram_spec(kind)
-        canvas = self.diagram_canvas
-        available_width = max(100, canvas.winfo_width() - 20)
-        available_height = max(100, canvas.winfo_height() - 20)
-        scale = max(.75, min(available_width / spec["width"], available_height / spec["height"], 1.8))
-        offset_x = max(10, (available_width - spec["width"] * scale) / 2)
-        offset_y = 10
-        canvas.delete("all")
-        canvas.configure(scrollregion=(0, 0, spec["width"] * scale + offset_x + 15, spec["height"] * scale + 20))
-        def point(x, y):
-            return offset_x + x * scale, offset_y + y * scale
-        nodes = {node["id"]: node for node in spec["nodes"]}
-        canvas.create_text(*point(24, 27), text=spec["title"], anchor="w",
-                           font=(theme.HEADING_FAMILY, -max(16, round(21 * scale))), fill=COLORS["text"])
-        canvas.create_text(*point(24, 52), text=spec["subtitle"], anchor="w",
-                           font=(theme.FONT_FAMILY, -max(10, round(12 * scale))), fill=COLORS["muted"])
-        for edge in spec["edges"]:
-            a, b = nodes[edge["from"]], nodes[edge["to"]]
-            sx, sy = a["x"] + a["width"] / 2, a["y"] + a["height"] / 2
-            tx, ty = b["x"] + b["width"] / 2, b["y"] + b["height"] / 2
-            if abs(tx - sx) >= abs(ty - sy):
-                direction = 1 if tx >= sx else -1
-                sx += direction * a["width"] / 2
-                tx -= direction * b["width"] / 2
-                middle = (sx + tx) / 2
-                points = [point(sx, sy), point(middle, sy), point(middle, ty), point(tx, ty)]
-            else:
-                direction = 1 if ty >= sy else -1
-                sy += direction * a["height"] / 2
-                ty -= direction * b["height"] / 2
-                middle = (sy + ty) / 2
-                points = [point(sx, sy), point(sx, middle), point(tx, middle), point(tx, ty)]
-            canvas.create_line(*[value for pair in points for value in pair], fill="#70887a",
-                               width=max(1, 1.8 * scale), arrow="last", arrowshape=(8, 10, 4))
-        for node in spec["nodes"]:
-            x1, y1 = point(node["x"], node["y"])
-            x2, y2 = point(node["x"] + node["width"], node["y"] + node["height"])
-            canvas.create_rectangle(x1, y1, x2, y2, fill=node.get("color", "#ffffff"),
-                                    outline="#c7d6cb", width=1)
-            labels = lab._diagram_wrap(node["label"], max(12, int((node["width"] - 32) / 7.3)))
-            details = lab._diagram_wrap(node["detail"], max(15, int((node["width"] - 32) / 5.9)))
-            for index, line in enumerate(labels):
-                canvas.create_text(*point(node["x"] + 14, node["y"] + 25 + index * 17),
-                    text=line, anchor="w", fill=COLORS["text"],
-                    font=(theme.HEADING_FAMILY, -max(11, round(14 * scale))))
-            start = node["y"] + 49 + (len(labels) - 1) * 17
-            for index, line in enumerate(details):
-                canvas.create_text(*point(node["x"] + 14, start + index * 15),
-                    text=line, anchor="w", fill="#42574a",
-                    font=(theme.FONT_FAMILY, -max(9, round(11.5 * scale))))
-
-    def save_project_diagram(self, file_format):
-        kind = "architecture" if self.diagram_kind.get() == "Architecture" else "workflow"
-        if file_format == "png":
-            path = filedialog.asksaveasfilename(parent=self.root, title="Save diagram view",
-                initialdir=self._initial_directory(), defaultextension=".png", filetypes=[("PNG", "*.png")], confirmoverwrite=False)
-            if path:
-                self.root.after(150, lambda: self.capture_to(path))
-        else:
-            writer = lab.write_diagram_svg if file_format == "svg" else lab.write_diagram_html
-            self._save_tool_data("Save project diagram", "." + file_format, lambda path: writer(kind, path))
+        try:
+            capture = window_capture_job(self.root, path, window_id, include_frame, restore_minimized)
+        except (ValueError, tk.TclError) as error:
+            self.status.show("Screenshot unavailable", str(error), kind="error")
+            return
+        self.run_job("Saving screenshot", capture, done, lock_ui=False)
 
     def _build_static_analysis_tool(self, book):
         page = ttk.Frame(book, padding=6)
@@ -1805,32 +1680,12 @@ def start_desktop(root):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="PayloadLab desktop interface")
-    parser.add_argument("--capture-demo", metavar="FOLDER", help="Generate a fixed demo evidence pack")
-    parser.add_argument("--capture-screen", choices=lab.EVIDENCE_SCREENS, help=argparse.SUPPRESS)
-    parser.add_argument("--evidence-folder", help=argparse.SUPPRESS)
-    args = parser.parse_args(argv)
-    if args.capture_demo:
-        result = lab.launch_demo_evidence(args.capture_demo)
-        print(str(result["directory"]))
-        return 0
-    if args.capture_screen:
-        if os.name != "nt" or not args.evidence_folder:
-            parser.error("A Windows evidence folder is required.")
-        folder = Path(args.evidence_folder).expanduser().resolve()
-        if not folder.is_dir():
-            parser.error("The evidence folder does not exist.")
-        lab.config.REPORTS_DIR = folder
-        lab.config.HISTORY_DIR = folder / "history"
+    argparse.ArgumentParser(description="PayloadLab desktop interface").parse_args(argv)
     enable_native_dpi()
     root = tk.Tk()
-    if args.capture_screen:
-        app = PayloadLabApp(root)
-        EvidenceScreen(app, folder, args.capture_screen)
-    else:
-        start_desktop(root)
+    start_desktop(root)
     root.mainloop()
-    return 1 if args.capture_screen else 0
+    return 0
 
 
 if __name__ == "__main__":

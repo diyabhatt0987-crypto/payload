@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=PayloadLab
+Exec=/opt/payloadlab/bin/python /home/jovyan/gui.py
+Path=/home/jovyan
+Terminal=false
+Categories=Education;

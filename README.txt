@@ -10,6 +10,14 @@ Run from this project folder
   python paymain.py          Terminal application
   python advanced_tools.py   Batch and benchmark terminal tools
 
+Open the desktop in a browser
+  https://mybinder.org/v2/gh/diyabhatt0987-crypto/payload/main?urlpath=desktop
+  Wait for Binder to start a session. Enter a name on the PayloadLab welcome
+  screen and select Continue. Each visitor has a separate temporary desktop.
+  To transfer files, duplicate the running desktop tab and replace its final
+  /desktop/ path with /lab. Use the JupyterLab file browser to upload inputs
+  or download saved reports before the session ends.
+
 The desktop opens with a name-and-Continue welcome screen. The name is used
 for the current session's greeting. This is not account authentication.
 
@@ -34,16 +42,13 @@ payloadlab/binary_tools.py   Raw-byte encoding and exact byte restoration
 payloadlab/behavior_demo.py  Fixed harmless examples and output comparisons
 payloadlab/executable_strings.py  Static PE/ELF string inspection
 payloadlab/yara_scan.py      Optional static YARA scans and timed worker
-payloadlab/diagrams.py       Workflow/architecture SVG and HTML exports
 payloadlab/screenshots.py    Owned-window PNG capture on Windows
-payloadlab/evidence.py       Fixed sample evidence generation
 payloadlab/selfchecks.py     Built-in checks
 payloadlab/api.py            Shared backend imports used by the interfaces
 payloadlab/cli.py            Terminal menus
 ui/theme.py                 Shared colors and runtime font selection
 ui/widgets.py               Reusable buttons, editors and inline status panel
 ui/model.py                 Desktop state and backend calls
-ui/evidence.py              Disposable evidence-screen rendering
 advanced/                   Batch, performance and their interface modules
 tests/                      Regression checks and harmless parser fixtures
 
@@ -53,7 +58,7 @@ Start learning here
 3. Read build_report in experiments.py and compare its three keyword scans.
 4. Follow storage.py to see how results are saved and restored.
 5. Follow ui/model.py, then one Encode action in gui.py.
-6. Study the optional analysis, evidence and benchmark modules separately.
+6. Study the optional analysis and benchmark modules separately.
 
 Important distinctions to explain
 - Base64 is a representation of bytes; it does not require a secret key.

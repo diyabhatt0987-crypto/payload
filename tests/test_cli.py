@@ -69,7 +69,7 @@ class TerminalInterfaceTests(unittest.TestCase):
     def test_optional_tools_receive_backend_api_not_cli_module(self):
         state = {}
         with patch("advanced.cli.advanced_tools_menu") as advanced:
-            with patch("builtins.input", side_effect=["7", "0"]):
+            with patch("builtins.input", side_effect=["5", "0"]):
                 with contextlib.redirect_stdout(io.StringIO()):
                     cli.project_tools_menu(state)
         advanced.assert_called_once_with(lab, state)
